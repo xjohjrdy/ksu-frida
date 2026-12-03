@@ -23,6 +23,8 @@ Example config
             "enabled": true,
             "kernel_assisted_evasion": false,
             "start_up_delay_ms": 0,
+            "block_startup": false,
+            "block_startup_delay_ms": 1000,
             "injected_libraries": [
                 {
                     "path": "/data/local/tmp/libsec/libsecmon.so"
@@ -64,6 +66,40 @@ Injection of libraries is delayed by this amount in milliseconds.
 
 There are times that you might want to delay the injection of the gadget. Some applications
 might run checks at start up and delaying the injection can help avoid these.
+
+### block_startup
+When `true`, the injection runs **synchronously on the app's main thread** inside
+`postAppSpecialize` instead of a detached background thread. Because `postAppSpecialize`
+runs before `ActivityThread.main()`, the whole Java startup — `Application.attachBaseContext`,
+`System.loadLibrary(...)` and anything a packer does there — is pushed **after** the gadget has
+been loaded.
+
+This is the only way to get the gadget resident *before* the target's own native libraries
+(e.g. a packer's `libDexHelper.so`) in the Zygisk path. Defaults to `false`.
+
+Caveats:
+
+- The main thread is blocked for the whole injection. Combined with gadget `on_load: "wait"`
+  the app will not start until a client connects — if nobody connects you get an ANR (~10s
+  Android `PROC_START_TIMEOUT`). Use it together with `adb forward` and a client that attaches
+  immediately.
+- The ART VM does not exist yet at this point, so a script that runs here can only do native
+  work; `Java.perform()` will wait until the VM is up.
+- The 500ms post-injection grace period is skipped when `block_startup` is `true`.
+- The module library itself stays mapped (anonymous executable ranges) regardless of this
+  option; `block_startup` only changes *ordering*, not visibility.
+
+### block_startup_delay_ms
+Only meaningful when `block_startup` is `true`. After the libraries have been injected, the
+injection thread sleeps this many milliseconds **while the app main thread is still joined**,
+i.e. the whole startup stays paused. This is the window a gadget script uses to install its
+hooks before the app's own native initialization (`System.loadLibrary`, packer constructors)
+runs. Defaults to `1000`.
+
+- Every launch is delayed by this amount when `block_startup` is on.
+- With gadget `on_load: "wait"` the clock starts only after a client attaches, so the script
+  gets the full window regardless of how fast the client connects.
+- Set it to `0` to disable the pause (then the script may lose the race).
 
 ### injected_libraries
 These are the libraries that will be injected into the process. The libraries

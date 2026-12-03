@@ -110,6 +110,24 @@ static std::optional<target_config> deserialize_target_config(const rapidjson::V
     }
     result.start_up_delay_ms = start_up_delay_ms.GetUint64();
 
+    if (doc.HasMember("block_startup")) {
+        auto &block_startup = doc["block_startup"];
+        if (!block_startup.IsBool()) {
+            LOGE("invalid config: expected targets.block_startup to be a bool");
+            return std::nullopt;
+        }
+        result.block_startup = block_startup.GetBool();
+    }
+
+    if (doc.HasMember("block_startup_delay_ms")) {
+        auto &block_delay = doc["block_startup_delay_ms"];
+        if (!block_delay.IsUint64()) {
+            LOGE("invalid config: expected targets.block_startup_delay_ms to be an uint64");
+            return std::nullopt;
+        }
+        result.block_startup_delay_ms = block_delay.GetUint64();
+    }
+
     auto &injected_libaries = doc["injected_libraries"];
     auto deserialized_libraries = deserialize_libraries(injected_libaries);
     if (!deserialized_libraries.has_value()) {

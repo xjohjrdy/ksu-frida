@@ -161,9 +161,17 @@ function renderTargets() {
                 '<label class="switch"><input type="checkbox"' + (t.kernel_assisted_evasion ? " checked" : "") +
                 ' onchange="updateField(' + i + ',\'ksie\',this.checked)"><span class="slider"></span></label>' +
             '</div>' +
+            '<div class="row" style="margin-top:8px">' +
+                '<span style="font-size:12px;color:var(--text2)">Block Startup</span>' +
+                '<label class="switch"><input type="checkbox"' + (t.block_startup ? " checked" : "") +
+                ' onchange="updateField(' + i + ',\'block_startup\',this.checked)"><span class="slider"></span></label>' +
+            '</div>' +
             '<div class="field"><label>Delay (ms)</label>' +
                 '<input type="number" value="' + (t.start_up_delay_ms || 0) +
                 '" onchange="updateField(' + i + ',\'delay\',this.value)"></div>' +
+            '<div class="field"><label>Block Delay (ms)</label>' +
+                '<input type="number" value="' + (t.block_startup_delay_ms === undefined ? 1000 : t.block_startup_delay_ms) +
+                '" onchange="updateField(' + i + ',\'block_delay\',this.value)"></div>' +
             '<div class="field"><label>Injected Libraries</label>' +
                 '<textarea onchange="updateField(' + i + ',\'libs\',this.value)">' + libs + '</textarea></div>' +
             '<div class="child-panel">' +
@@ -187,6 +195,12 @@ function updateField(i, field, value) {
             break;
         case "ksie":
             t.kernel_assisted_evasion = value;
+            break;
+        case "block_startup":
+            t.block_startup = value;
+            break;
+        case "block_delay":
+            t.block_startup_delay_ms = parseInt(value) || 0;
             break;
         case "delay":
             t.start_up_delay_ms = parseInt(value) || 0;
@@ -229,6 +243,8 @@ function addTarget(pkg) {
         enabled: true,
         kernel_assisted_evasion: false,
         start_up_delay_ms: 0,
+        block_startup: false,
+        block_startup_delay_ms: 1000,
         injected_libraries: [{ path: "/data/local/tmp/libsec/libsecmon.so" }],
         child_gating: { enabled: false, mode: "freeze", injected_libraries: [] }
     });

@@ -155,7 +155,11 @@ void inject_lib(std::string const &lib_path, std::string const &logContext) {
 }
 
 static void inject_libs(target_config const &cfg, pid_t pid) {
-    wait_for_init(cfg.app_name);
+    if (cfg.block_startup) {
+        LOGI("block_startup=1: skip cmdline wait (already on app main thread)");
+    } else {
+        wait_for_init(cfg.app_name);
+    }
 
     if (cfg.child_gating.enabled) {
         enable_child_gating(cfg.child_gating);
@@ -180,7 +184,13 @@ static void inject_libs(target_config const &cfg, pid_t pid) {
     }
 
     // Allow Frida's JS engine to fully initialize before post-init cleanup.
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    if (cfg.block_startup) {
+        LOGI("block_startup: holding app main thread %" PRIu64 "ms for script init",
+             cfg.block_startup_delay_ms);
+        std::this_thread::sleep_for(std::chrono::milliseconds(cfg.block_startup_delay_ms));
+    } else {
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    }
 }
 
 bool check_and_inject(std::string const &app_name) {
@@ -203,7 +213,12 @@ bool check_and_inject(std::string const &app_name) {
     }
 
     std::thread inject_thread(inject_libs, target_config, pid);
-    inject_thread.detach();
+    if (target_config.block_startup) {
+        LOGI("block_startup=1: holding app main thread until injection completes");
+        inject_thread.join();
+    } else {
+        inject_thread.detach();
+    }
 
     return true;
 }

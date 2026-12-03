@@ -16,6 +16,8 @@ struct target_config{
     bool enabled;
     std::string app_name;
     uint64_t start_up_delay_ms;
+    bool block_startup = false;
+    uint64_t block_startup_delay_ms = 1000;
     bool kernel_assisted_evasion;
     std::vector<std::string> injected_libraries;
     child_gating_config child_gating;
